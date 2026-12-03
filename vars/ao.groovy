@@ -83,7 +83,6 @@ class Timeouts {
   static final int CODE_POLICY_CHECK_STEPS_TIMEOUT    = 15
   static final int WORKAROUND_GIT_27287_STEPS_TIMEOUT = 15
   static final int CHECKOUT_SCM_STEPS_TIMEOUT         = 15
-  static final int GO_OFFLINE_STEPS_TIMEOUT           = 30
   static final int BUILD_STEPS_TIMEOUT                = 60
   static final int TEST_STEPS_TIMEOUT                 = 60
   static final int DEPLOY_STEPS_TIMEOUT               = 60
@@ -99,7 +98,6 @@ class Timeouts {
     CODE_POLICY_CHECK_STEPS_TIMEOUT +
     WORKAROUND_GIT_27287_STEPS_TIMEOUT +
     CHECKOUT_SCM_STEPS_TIMEOUT +
-    GO_OFFLINE_STEPS_TIMEOUT +
     BUILD_STEPS_TIMEOUT +
     TEST_STEPS_TIMEOUT +
     DEPLOY_STEPS_TIMEOUT +
@@ -1165,12 +1163,7 @@ def testSteps(projectDir, niceCmd, deployJdk, maven, mavenOpts, mvnCommon, jdk, 
           mavenLocalRepo: ".m2/$jdkRepository",
           jdk: "jdk-$testJdk"
         ) {
-          // --offline didn't work for tests:
-          // Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.6.0:test (default-cli) on project ao-ant-tasks:
-          // The following artifacts could not be resolved: org.apache.maven.surefire:surefire-junit-platform:jar:3.6.0 (absent): Cannot access … in offline mode and the artifact … has not been downloaded from it before.
-          // TODO: After Nexus Repository is enabled, benchmark with and without --offline
-          //
-          // Note, no "-U" here since the go-offline and build phases are already downloaded all the latest snapshots,
+          // Note, no "-U" here since the build phases have already downloaded all the latest snapshots,
           // and we do not get any snapshots from external sources so the straggling downloads during tests will be limited.
           sh "${niceCmd}$MVN_CMD $mvnCommon -Dalt.build.dir=$buildDir $coverage $testGoals"
         }
