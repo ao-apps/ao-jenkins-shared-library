@@ -1116,6 +1116,60 @@ def buildSteps(projectDir, niceCmd, maven, deployJdk, mavenOpts, mvnCommon, jdk,
       dir(projectDir) {
         def jdkRepository = "repository-jdk-$jdk".toString()
         jdkRepositoriesUsed.add(jdkRepository)
+        dir(".m2/$jdkRepository") {
+          sh """#!/bin/bash
+set -o errexit
+set -o nounset
+
+# The number of days at which cleanup will never occur
+cleanup_minimum=60
+# The number of days at which cleanup is guaranteed
+cleanup_force=180
+# The cleanup probability percentage per day
+probability=3
+
+now=\$(date +%s)
+
+for marker in ao-cleanup-time ao-cleanup-check
+do
+  if [ ! -e "\$marker" ] || [ "\$(stat -c %Y "\$marker")" -gt "\$now" ]
+  then
+    touch "\$marker"
+  fi
+done
+
+cleanup_time=\$(stat -c %Y ao-cleanup-time)
+cleanup_check=\$(stat -c %Y ao-cleanup-check)
+
+# Only roll clean-up once per day maximum
+if (( now - cleanup_check < 86400 ))
+then
+  exit 0
+fi
+
+touch ao-cleanup-check
+
+age_days=\$(( (now - cleanup_time) / 86400 ))
+
+if (( age_days <= cleanup_minimum ))
+then
+  probability=0
+elif (( age_days >= cleanup_force ))
+then
+  probability=100
+fi
+
+roll=\$(( RANDOM % 100 ))
+echo "Repo age: \${age_days}d | Cleanup chance: \${probability}% | Rolled: \${roll}"
+
+if (( roll < probability ))
+then
+  echo "Cleaning repository directory..."
+  ${niceCmd}find . -mindepth 1 -maxdepth 1 -type d -exec rm -rf -- {} +
+  touch ao-cleanup-time
+fi
+"""
+        }
         withMaven(
           maven: maven,
           mavenOpts: mavenOpts,
