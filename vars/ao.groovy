@@ -944,7 +944,7 @@ def checkReadySteps() {
           throw new IllegalStateException("${currentWorkflowJob.fullName}: Aborting due to dependency currently building: ${upstreamWorkflowJob.fullName} #${lastBuild.number}")
         }
         def result = lastBuild.result
-        if (result !in [hudson.model.Result.SUCCESS, hudson.model.Result.UNSTABLE]) {
+        if (!(result in [hudson.model.Result.SUCCESS, hudson.model.Result.UNSTABLE])) {
           throw new IllegalStateException("${currentWorkflowJob.fullName}: Aborting due to dependency last build not successful or unstable: ${upstreamWorkflowJob.fullName} #${lastBuild.number} is $result")
         }
       }
