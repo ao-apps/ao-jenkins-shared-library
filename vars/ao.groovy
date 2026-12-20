@@ -812,9 +812,7 @@ private static def getDepth(jenkins, upstreamProjectsCache, depthMap, workflowJo
  * currentBuild.result is null, SUCCESS, or UNSTABLE.
  */
 def continueCurrentBuild() {
-  return currentBuild.result == null ||
-         currentBuild.result == hudson.model.Result.SUCCESS ||
-         currentBuild.result == hudson.model.Result.UNSTABLE
+  return currentBuild.result in [null, 'SUCCESS', 'UNSTABLE']
 }
 
 //
