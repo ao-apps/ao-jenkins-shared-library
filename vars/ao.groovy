@@ -1093,8 +1093,16 @@ private def executeMavenWithAuditLogVerification(boolean scanAuditLog, String mv
     sh "set -o pipefail; ${mvnCommand} 2>&1 | tee audit-output.log"
     // Read the step output back to check for hidden soft warnings
     def logContent = readFile('audit-output.log')
-    if (logContent.contains('HTTP/1.1 401 Unauthorized') || logContent.contains('Failed to fetch component-reports')) {
-      error("Sonatype OSS Index security audit failed due to Transport Authorization errors (401).")
+    def auditError;
+    if (logContent.contains('HTTP/1.1 401 Unauthorized')) {
+      auditError = 'HTTP/1.1 401 Unauthorized';
+    } else if (logContent.contains('HTTP/1.1 402 Payment Required')) {
+      auditError = 'HTTP/1.1 402 Payment Required';
+    } else if (logContent.contains('Failed to fetch component-reports')) {
+      auditError = 'Failed to fetch component-reports';
+    }
+    if (auditError != null) {
+      unstable("Sonatype OSS Index security audit failed: ${auditError}")
     }
   } else {
     sh "${mvnCommand}"
